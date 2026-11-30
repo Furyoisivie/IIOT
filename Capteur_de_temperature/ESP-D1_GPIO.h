@@ -1,3 +1,5 @@
+#pragma once
+
 #define D0 GPIO_16
 #define D1 GPIO_5
 #define D2 GPIO_4
@@ -12,20 +14,20 @@
 #define A0 ADC0
 
 // set pin numbers:
-const int GPIO_0 	=  0;      // 
-const int GPIO_1 	=  1;      // 
-const int GPIO_2 	=  2;      // 
-const int GPIO_3 	=  3;      //
-const int GPIO_4 	=  4;      // 
-const int GPIO_5 	=  5;      // 
-const int GPIO_6 	=  6;      // 
-const int GPIO_7 	=  7;      //
-const int GPIO_8 	=  8;      // 
-const int GPIO_9 	=  9;      // 
-const int GPIO_10 	=  10;      // 
-const int GPIO_11 	=  11;      //
-const int GPIO_12 	=  12;      // 
-const int GPIO_13 	=  13;      // 
-const int GPIO_14 	=  14;      // 
-const int GPIO_15 	=  15;      //
-const int GPIO_16 	=  16;      //
+const int GPIO_0  =  0;
+const int GPIO_1  =  1;
+const int GPIO_2  =  2;
+const int GPIO_3  =  3;
+const int GPIO_4  =  4;
+const int GPIO_5  =  5;
+const int GPIO_6  =  6;
+const int GPIO_7  =  7;
+const int GPIO_8  =  8;
+const int GPIO_9  =  9;
+const int GPIO_10 = 10;
+const int GPIO_11 = 11;
+const int GPIO_12 = 12;
+const int GPIO_13 = 13;
+const int GPIO_14 = 14;
+const int GPIO_15 = 15;
+const int GPIO_16 = 16;
