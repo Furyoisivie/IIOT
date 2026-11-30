@@ -3,6 +3,7 @@
 #include "Config.h"
 #include "LedStillAlive.h"
 #include "Bouton.h"
+#include "CapteurDHT.h"
 #include "NetworkManager.h"
 
 // -----------------------------------------------------------------------------
@@ -22,11 +23,26 @@ void afficherAideSerie() {
   Serial.println(F("Commandes RS232 disponibles (115200 bauds) :"));
   Serial.println(F("  ping           -> repond pong"));
   Serial.println(F("  ETAT / ?       -> affiche l'etat complet du dispositif"));
+  Serial.println(F("  TEMP / DHT     -> affiche temperature et humidite (DHT11 D4)"));
   Serial.println(F("  BOUTON         -> affiche l'etat du bouton sur D7"));
   Serial.println(F("  MODE 1 / SERIE -> Etape 1 (Serie, LED rapide)"));
   Serial.println(F("  MODE 2 / AP    -> Etape 2 (Point d'acces + Web, LED moyen)"));
   Serial.println(F("  MODE 3 / HUB   -> Etape 3 (Hub WiFi + Web, LED lent)"));
   Serial.println(F("  AIDE / HELP    -> affiche cette aide"));
+}
+
+void afficherDhtSerie() {
+  if (dhtEstValide()) {
+    Serial.print(F("DHT11 D4 | Temperature: "));
+    Serial.print(lireTemperatureC(), 1);
+    Serial.print(F(" C | Humidite: "));
+    Serial.print(lireHumiditePct(), 1);
+    Serial.print(F(" % | Indice chaleur: "));
+    Serial.print(lireIndiceChaleurC(), 1);
+    Serial.println(F(" C"));
+  } else {
+    Serial.println(F("DHT11 D4 | Aucune mesure valide disponible."));
+  }
 }
 
 void afficherEtatSerie() {
@@ -51,7 +67,16 @@ void afficherEtatSerie() {
   Serial.print(F(" ("));
   Serial.print(intervalMillisLed);
   Serial.print(F(" ms) | Bouton D7: "));
-  Serial.println(boutonEstAppuye() ? F("APPUYE") : F("RELACHE"));
+  Serial.print(boutonEstAppuye() ? F("APPUYE") : F("RELACHE"));
+  Serial.print(F(" | DHT11 D4: "));
+  if (dhtEstValide()) {
+    Serial.print(lireTemperatureC(), 1);
+    Serial.print(F(" C / "));
+    Serial.print(lireHumiditePct(), 1);
+    Serial.println(F(" %"));
+  } else {
+    Serial.println(F("N/A"));
+  }
 }
 
 void executerCommandeSerie() {
@@ -68,6 +93,8 @@ void executerCommandeSerie() {
     Serial.println(F("pong"));
   } else if (cmd == "ETAT" || cmd == "STATE" || cmd == "?") {
     afficherEtatSerie();
+  } else if (cmd == "TEMP" || cmd == "DHT") {
+    afficherDhtSerie();
   } else if (cmd == "BOUTON" || cmd == "BTN") {
     Serial.print(F("Bouton D7 : "));
     Serial.print(boutonEstAppuye() ? F("APPUYE") : F("RELACHE"));

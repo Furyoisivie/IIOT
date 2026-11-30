@@ -3,6 +3,7 @@
 #include "Config.h"
 #include "LedStillAlive.h"
 #include "Bouton.h"
+#include "CapteurDHT.h"
 #include "WebPage.h"
 
 // -----------------------------------------------------------------------------
@@ -58,6 +59,17 @@ void handleEtatJson() {
   String json = "{";
   json += "\"etape\":" + String((int)modeActuel) + ",";
   json += "\"mode\":\"" + String(nomMode(modeActuel)) + "\",";
+  json += "\"dht_pin\":\"D4\",";
+  json += "\"dht_valide\":" + String(dhtEstValide() ? "true" : "false") + ",";
+  if (dhtEstValide()) {
+    json += "\"temperature_c\":" + String(lireTemperatureC(), 1) + ",";
+    json += "\"humidite_pct\":" + String(lireHumiditePct(), 1) + ",";
+    json += "\"indice_chaleur_c\":" + String(lireIndiceChaleurC(), 1) + ",";
+  } else {
+    json += "\"temperature_c\":null,";
+    json += "\"humidite_pct\":null,";
+    json += "\"indice_chaleur_c\":null,";
+  }
   json += "\"pin\":\"D7\",";
   json += "\"appuye\":" + String(boutonEstAppuye() ? "true" : "false") + ",";
   json += "\"etat\":\"" + String(boutonEstAppuye() ? "APPUYE" : "RELACHE") + "\",";

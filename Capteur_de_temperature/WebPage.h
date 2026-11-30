@@ -36,17 +36,41 @@ const char PAGE_HTML[] PROGMEM = R"rawliteral(
     }
     .subtitle {
       color: #94a3b8;
-      margin: 0 0 20px 0;
+      margin: 0 0 18px 0;
       font-size: 0.9rem;
     }
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .metric {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+    .metric-label {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    .metric-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+    .metric-value.hum { color: #22d3ee; }
     .status {
       text-align: center;
-      padding: 18px;
+      padding: 16px;
       border-radius: 10px;
-      font-size: 1.4rem;
+      font-size: 1.25rem;
       font-weight: 700;
       letter-spacing: 0.05em;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       background: #334155;
       color: #cbd5e1;
       transition: background 0.15s ease;
@@ -71,11 +95,24 @@ const char PAGE_HTML[] PROGMEM = R"rawliteral(
   <div class="card">
     <h1>IIoT Capteur (Wemos D1)</h1>
     <p id="soustitre" class="subtitle">Chargement du mode...</p>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-label">Temperature (D4)</div>
+        <div id="temp" class="metric-value">--.- &deg;C</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Humidite (D4)</div>
+        <div id="hum" class="metric-value hum">--.- %</div>
+      </div>
+    </div>
+
     <div id="etat" class="status">Chargement...</div>
+
     <div class="info">
       <span class="label">Etape / Mode</span><span id="mode" class="value">-</span>
-      <span class="label">Broche bouton</span><span id="pin" class="value">D7</span>
-      <span class="label">Niveau GPIO</span><span id="brut" class="value">-</span>
+      <span class="label">Indice de chaleur</span><span id="hic" class="value">-</span>
+      <span class="label">Bouton (D7)</span><span id="brut" class="value">-</span>
       <span class="label">LED Still Alive (D5)</span><span id="led" class="value">-</span>
       <span class="label">Reseau WiFi (SSID)</span><span id="ssid" class="value">-</span>
       <span class="label">Adresse IP</span><span id="ip" class="value">-</span>
@@ -88,14 +125,24 @@ const char PAGE_HTML[] PROGMEM = R"rawliteral(
       try {
         const res = await fetch('/api/etat');
         const data = await res.json();
+
+        if (data.dht_valide) {
+          document.getElementById('temp').textContent = data.temperature_c.toFixed(1) + ' \u00B0C';
+          document.getElementById('hum').textContent = data.humidite_pct.toFixed(1) + ' %';
+          document.getElementById('hic').textContent = data.indice_chaleur_c.toFixed(1) + ' \u00B0C';
+        } else {
+          document.getElementById('temp').textContent = '--.- \u00B0C';
+          document.getElementById('hum').textContent = '--.- %';
+          document.getElementById('hic').textContent = 'En attente DHT11';
+        }
+
         const badge = document.getElementById('etat');
         badge.textContent = data.appuye ? 'BOUTON APPUYE' : 'BOUTON RELACHE';
         badge.className = 'status' + (data.appuye ? ' pressed' : '');
         document.getElementById('soustitre').textContent =
-          'Etape ' + data.etape + ' (' + data.mode + ') - Bouton D7 & LED Still Alive D5';
+          'Etape ' + data.etape + ' (' + data.mode + ') - DHT11 D4, Bouton D7 & LED D5';
         document.getElementById('mode').textContent = 'Etape ' + data.etape + ' - ' + data.mode;
-        document.getElementById('pin').textContent = data.pin;
-        document.getElementById('brut').textContent = data.niveau_brut;
+        document.getElementById('brut').textContent = data.etat + ' (' + data.niveau_brut + ')';
         document.getElementById('led').textContent =
           data.led_vitesse + ' (' + data.led_periode_ms + ' ms)';
         document.getElementById('ssid').textContent = data.ssid;

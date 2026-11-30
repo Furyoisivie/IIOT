@@ -11,7 +11,7 @@ unsigned long dernierChangementBoutonMs = 0;
 
 bool lireBoutonBrut() {
   int niveau = digitalRead(PIN_BOUTON);
-  return BOUTON_ACTIF_BAS ? (niveau == LOW) : (niveau == HIGH);
+  return BOUTON_ACTIF_BAS ? (niveau == HIGH) : (niveau == LOW);
 }
 
 void initBouton() {

@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
+#include <DHT.h>
 #include "ESP-D1_GPIO.h"
 
 // -----------------------------------------------------------------------------
@@ -37,8 +38,12 @@ const char* AP_PASS = "12345678"; // Minimum 8 caracteres pour WPA2
 // -----------------------------------------------------------------------------
 // Configuration materielle (Wemos D1 mini / ESP-D1)
 // -----------------------------------------------------------------------------
-const int PIN_LED_STILL_ALIVE = D5; // GPIO14 (D4 reste libre pour le capteur DHT)
+const int PIN_DHT             = D4; // GPIO2 (capteur DHT11 temperature / humidite)
+const int PIN_LED_STILL_ALIVE = D5; // GPIO14
 const int PIN_BOUTON          = D7; // GPIO13
+
+#define DHT_TYPE DHT11
+const unsigned long INTERVALLE_DHT_MS = 3000; // Minimum 2000 ms pour le DHT11
 
 // true  : bouton cable entre D7 et GND (utilise la resistance INPUT_PULLUP interne)
 // false : bouton cable entre D7 et 3.3V avec resistance de pull-down externe

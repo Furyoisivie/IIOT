@@ -28,18 +28,7 @@ Le dispositif complet est constitué de :
   - **IIoT A** : *Actuator* (actionneur)
 - un dispositif WiFi (PC ou téléphone) pour la supervision
 
-```
-         Sensor                                 Phone
-           |                                      |
-   PC -- IIoT C ((STA/AP))              ((STA/AP))
-                         \              /
-                       Hub WiFi -- Serveur MQTT
-                         /
-                ((STA/AP))
-   PC -- IIoT A
-           |
-        Actuator
-```
+![Architecture animée du projet IIoT Usine 4.0](assets/architecture-iiot.svg)
 
 En fonctionnement nominal, tous les équipements sont connectés au WiFi de l'entreprise.
 
@@ -70,12 +59,15 @@ Le sketch Arduino du capteur est découpé en modules `.h` pour faciliter la lec
 
 ```
 IIOT/
+├── assets/
+│   └── architecture-iiot.svg        # Schéma animé de l'architecture et des modes
 ├── Capteur_de_temperature/
 │   ├── Capteur_de_temperature.ino   # Point d'entrée (setup et loop)
 │   ├── Config.h                     # Configuration globale (modes, WiFi, broches, délais)
 │   ├── ESP-D1_GPIO.h                # Mapping des broches Wemos D1 / ESP-D1
 │   ├── LedStillAlive.h              # Clignotement non bloquant de la LED Still Alive (D5)
 │   ├── Bouton.h                     # Lecture et anti-rebond du bouton (D7)
+│   ├── CapteurDHT.h                 # Lecture température / humidité via DHT11 (D4)
 │   ├── WebPage.h                    # Page HTML/CSS/JS embarquée en Flash (PROGMEM)
 │   ├── NetworkManager.h             # Modes Série / AP / Hub (STA), fallback et serveur Web
 │   └── SerialManager.h              # Communication RS232 (115200 bauds) et commandes série
@@ -89,23 +81,25 @@ IIOT/
 
 | Composant | Broche Wemos | GPIO | Remarque |
 |-----------|--------------|------|----------|
+| Capteur DHT11 | `D4` | `GPIO2` | Température, humidité et indice de chaleur (lecture toutes les `3 s`) |
 | LED *Still Alive* | `D5` | `GPIO14` | Sortie clignotante (rapide / moyen / lent) |
 | Bouton | `D7` | `GPIO13` | `INPUT_PULLUP` (câblé entre `D7` et `GND`) |
-| Capteur DHT11 *(futur)* | `D4` | `GPIO2` | Laissée libre pour le capteur |
 
 ### Compilation et téléversement
 
 1. Dans l'IDE Arduino, installer le paquet de cartes **esp8266** (`ESP8266WiFi.h` et `ESP8266WebServer.h` sont inclus dedans).
-2. Sélectionner la carte **LOLIN(WEMOS) D1 R2 & mini**.
-3. Ajuster si besoin `HUB_PASS`, `MODE_DEMARRAGE` ou `BOUTON_ACTIF_BAS` dans [Config.h](Capteur_de_temperature/Config.h).
-4. Téléverser [Capteur_de_temperature.ino](Capteur_de_temperature/Capteur_de_temperature.ino).
+2. Dans le Gestionnaire de bibliothèques, installer **DHT sensor library** (par Adafruit) ainsi que sa dépendance **Adafruit Unified Sensor**.
+3. Sélectionner la carte **LOLIN(WEMOS) D1 R2 & mini**.
+4. Ajuster si besoin `HUB_PASS`, `MODE_DEMARRAGE` ou `BOUTON_ACTIF_BAS` dans [Config.h](Capteur_de_temperature/Config.h).
+5. Téléverser [Capteur_de_temperature.ino](Capteur_de_temperature/Capteur_de_temperature.ino).
 
 ### Commandes RS232 (`115200` bauds)
 
 | Commande | Effet |
 |----------|-------|
 | `ping` | Répond `pong` |
-| `ETAT` ou `?` | Affiche l'étape active, le réseau, l'IP, la LED `D5` et le bouton `D7` |
+| `ETAT` ou `?` | Affiche l'étape active, le réseau, l'IP, la LED `D5`, le bouton `D7` et le DHT11 `D4` |
+| `TEMP` ou `DHT` | Affiche la température, l'humidité et l'indice de chaleur du DHT11 (`D4`) |
 | `BOUTON` | Affiche l'état du bouton `D7` et le niveau GPIO brut |
 | `MODE 1` ou `SERIE` | Active l'Étape 1 (mode Série, LED rapide) |
 | `MODE 2` ou `AP` | Active l'Étape 2 (mode Point d'accès `IIoT_Capteur_AP` + serveur Web, LED moyen) |
@@ -114,7 +108,7 @@ IIOT/
 
 ### Serveur Web embarqué (Étapes 2 et 3)
 
-- `/` : page de supervision temps réel (état du bouton, mode actif, vitesse LED, SSID, IP, clients AP ou RSSI Hub).
+- `/` : page de supervision temps réel (température, humidité, indice de chaleur, bouton `D7`, mode actif, vitesse LED `D5`, SSID, IP, clients AP ou RSSI Hub).
 - `/api/etat` : endpoint JSON consommé par la page Web (rafraîchissement toutes les `300 ms`).
 
 ## Contexte
