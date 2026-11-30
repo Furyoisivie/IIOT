@@ -1,0 +1,16 @@
+# Arduino build artifacts
+build/
+*.hex
+*.elf
+*.bin
+
+# IDE / OS
+.vscode/
+.vs/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Credentials (WiFi SSID/password, MQTT broker, etc.)
+secrets.h
+credentials.h
