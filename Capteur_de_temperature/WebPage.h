@@ -117,7 +117,7 @@ const char PAGE_HTML[] PROGMEM = R"rawliteral(
       <span class="label">Reseau WiFi (SSID)</span><span id="ssid" class="value">-</span>
       <span class="label">Adresse IP</span><span id="ip" class="value">-</span>
       <span id="detailLabel" class="label">Reseau</span><span id="detailVal" class="value">-</span>
-      <span class="label">MQTT (192.168.1.21)</span><span id="mqtt" class="value">-</span>
+      <span class="label">MQTT (192.168.1.2)</span><span id="mqtt" class="value">-</span>
       <span class="label">Topic MQTT</span><span id="mqttTopic" class="value">-</span>
       <span class="label">Dernier msg MQTT</span><span id="mqttMsg" class="value">-</span>
       <span class="label">Uptime</span><span id="uptime" class="value">-</span>

@@ -21,7 +21,7 @@ Projet d'expertise IIoT (ESTIA, S9) autour d'une architecture **Usine 4.0** : de
 
 Le dispositif complet est constitué de :
 
-- un **Hub WiFi** (SSID `IIoT_B`) représentant le réseau de l'entreprise vers le serveur MQTT (`192.168.1.21:1883`)
+- un **Hub WiFi** (SSID `IIoT_B`) représentant le réseau de l'entreprise vers le serveur MQTT (`192.168.1.2:1883`, Wemos `usr1` en IP fixe `192.168.1.21`)
 - un **serveur MQTT** pour les échanges entre IIoTs
 - deux IIoTs :
   - **IIoT C** : *Sensor* (capteur)
@@ -107,7 +107,7 @@ IIOT/
 | `MODE 1` ou `SERIE` | Active l'Étape 1 (mode Série, LED rapide) |
 | `MODE 2` ou `AP` | Active l'Étape 2 (mode Point d'accès `IIoT_Capteur_AP` + serveur Web, LED moyen) |
 | `MODE 3` ou `HUB` | Active l'Étape 3-4 (mode Hub WiFi `IIoT_B` + MQTT + serveur Web, LED lent) |
-| `MQTT` | Affiche l'état MQTT (broker `192.168.1.21:1883`, clientId, topic actif, dernier message) |
+| `MQTT` | Affiche l'état MQTT (broker `192.168.1.2:1883`, clientId, topic actif, dernier message) |
 | `PUB <msg>` | Publie `<msg>` sur le topic actif (`iiot/usr1/test` par défaut) |
 | `PUB <topic> \| <msg>` | Publie `<msg>` sur un topic précis |
 | `SUB <topic>` | Abonne le Subscriber à `<topic>` (affiche `[MQTT SUB]` sur la série à chaque réception) |

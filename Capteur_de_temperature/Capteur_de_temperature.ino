@@ -26,6 +26,6 @@ void loop() {
   mettreAJourBouton();
   mettreAJourDHT();
   traiterSerie();
-  surveillerConnexionHub();
   mettreAJourMqtt(modeEstHubConnecte());
+  surveillerConnexionHub();
 }

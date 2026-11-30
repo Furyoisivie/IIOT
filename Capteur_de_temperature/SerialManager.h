@@ -159,7 +159,7 @@ void executerCommandeSerie() {
     Serial.print(F("Bouton D7 : "));
     Serial.print(boutonEstAppuye() ? F("APPUYE") : F("RELACHE"));
     Serial.print(F(" (GPIO="));
-    Serial.print(digitalRead(PIN_BOUTON) == HIGH ? F("HIGH") : F("LOW"));
+    Serial.print(digitalRead(Bouton) == HIGH ? F("HIGH") : F("LOW"));
     Serial.println(F(")"));
   } else if (cmdUpper == "MODE 1" || cmdUpper == "SERIE") {
     activerModeSerie();

@@ -10,12 +10,12 @@ bool derniereLectureBrute = false;
 unsigned long dernierChangementBoutonMs = 0;
 
 bool lireBoutonBrut() {
-  int niveau = digitalRead(PIN_BOUTON);
+  int niveau = digitalRead(Bouton);
   return BOUTON_ACTIF_BAS ? (niveau == HIGH) : (niveau == LOW);
 }
 
 void initBouton() {
-  pinMode(PIN_BOUTON, BOUTON_ACTIF_BAS ? INPUT_PULLUP : INPUT);
+  pinMode(Bouton, BOUTON_ACTIF_BAS ? INPUT_PULLUP : INPUT);
   etatBoutonStable = lireBoutonBrut();
   derniereLectureBrute = etatBoutonStable;
 }

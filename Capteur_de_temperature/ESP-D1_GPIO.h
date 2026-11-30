@@ -4,10 +4,11 @@
 #define D1 GPIO_5
 #define D2 GPIO_4
 #define D3 GPIO_0
-#define D4 GPIO_2
+#undef DHT11
+#define DHT11 GPIO_2   // Broche D4 renommee en DHT11
 #define D5 GPIO_14
 #define D6 GPIO_12
-#define D7 GPIO_13
+#define Bouton GPIO_13 // Broche D7 renommee en Bouton
 #define D8 GPIO_15
 #define RX GPIO_3
 #define TX GPIO_1

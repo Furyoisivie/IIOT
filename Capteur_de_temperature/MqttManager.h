@@ -4,7 +4,7 @@
 
 // -----------------------------------------------------------------------------
 // Gestion du client MQTT (Etape 4 : Publisher / Subscriber via liaison serie)
-// Broker : 192.168.1.21:1883 | Auth : usr1 / usr1
+// Broker : 192.168.1.2:1883 | Auth : usr1 / usr1 | Wemos IP : 192.168.1.21
 // -----------------------------------------------------------------------------
 WiFiClient wifiClientMqtt;
 PubSubClient mqttClient(wifiClientMqtt);
@@ -14,6 +14,7 @@ String topicMqttActuel = MQTT_TOPIC_DEFAUT;
 String dernierTopicMqttRecu = "";
 String dernierMessageMqttRecu = "";
 unsigned long derniereTentativeMqttMs = 0;
+uint8_t tentativesMqttEchouees = 0;
 
 // -----------------------------------------------------------------------------
 // Callback Subscriber : affiche sur la liaison serie tout message recu en MQTT
@@ -36,8 +37,27 @@ void callbackMqtt(char* topic, byte* payload, unsigned int length) {
 
 void initMqtt() {
   mqttClientId = String(MQTT_CLIENT_PREFIX) + String(ESP.getChipId(), HEX);
-  mqttClient.setServer(MQTT_BROKER_IP, MQTT_PORT);
+  IPAddress brokerIp;
+  if (brokerIp.fromString(MQTT_BROKER_IP)) {
+    mqttClient.setServer(brokerIp, MQTT_PORT);
+  } else {
+    mqttClient.setServer(MQTT_BROKER_IP, MQTT_PORT);
+  }
   mqttClient.setCallback(callbackMqtt);
+  tentativesMqttEchouees = 0;
+}
+
+void reinitialiserTentativesMqtt() {
+  tentativesMqttEchouees = 0;
+  derniereTentativeMqttMs = 0;
+}
+
+uint8_t mqttTentativesEchouees() {
+  return tentativesMqttEchouees;
+}
+
+bool mqttEchecMaxAtteint() {
+  return (tentativesMqttEchouees >= MQTT_MAX_TENTATIVES);
 }
 
 bool mqttEstConnecte() {
@@ -65,10 +85,12 @@ void arreterMqtt() {
     mqttClient.disconnect();
     Serial.println(F("[MQTT] Deconnecte du broker."));
   }
+  reinitialiserTentativesMqtt();
 }
 
 bool connecterMqtt() {
   if (mqttClient.connected()) {
+    tentativesMqttEchouees = 0;
     return true;
   }
 
@@ -84,6 +106,7 @@ bool connecterMqtt() {
 
   bool ok = mqttClient.connect(mqttClientId.c_str(), MQTT_USER, MQTT_PASS);
   if (ok) {
+    tentativesMqttEchouees = 0;
     Serial.println(F("OK"));
     if (mqttClient.subscribe(topicMqttActuel.c_str())) {
       Serial.print(F("[MQTT SUB] Abonne au topic : "));
@@ -92,9 +115,14 @@ bool connecterMqtt() {
     return true;
   }
 
+  tentativesMqttEchouees++;
   Serial.print(F("ECHEC (code="));
   Serial.print(mqttClient.state());
-  Serial.println(F(")"));
+  Serial.print(F(") [tentative "));
+  Serial.print(tentativesMqttEchouees);
+  Serial.print(F("/"));
+  Serial.print(MQTT_MAX_TENTATIVES);
+  Serial.println(F("]"));
   return false;
 }
 
@@ -109,6 +137,10 @@ void mettreAJourMqtt(bool reseauHubDisponible) {
 
   if (mqttClient.connected()) {
     mqttClient.loop();
+    return;
+  }
+
+  if (mqttEchecMaxAtteint()) {
     return;
   }
 

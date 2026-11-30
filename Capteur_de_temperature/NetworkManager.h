@@ -92,7 +92,7 @@ void handleEtatJson() {
   json += "\"pin\":\"D7\",";
   json += "\"appuye\":" + String(boutonEstAppuye() ? "true" : "false") + ",";
   json += "\"etat\":\"" + String(boutonEstAppuye() ? "APPUYE" : "RELACHE") + "\",";
-  json += "\"niveau_brut\":\"" + String((digitalRead(PIN_BOUTON) == HIGH) ? "HIGH" : "LOW") + "\",";
+  json += "\"niveau_brut\":\"" + String((digitalRead(Bouton) == HIGH) ? "HIGH" : "LOW") + "\",";
   json += "\"led_pin\":\"D5\",";
   json += "\"led_etat\":\"" + String((stateLedD5 == HIGH) ? "HIGH" : "LOW") + "\",";
   json += "\"led_vitesse\":\"" + String(vitesseLedLibelle()) + "\",";
@@ -195,6 +195,10 @@ bool activerModeHub() {
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_STA);
 
+  if (HUB_UTILISER_IP_FIXE) {
+    WiFi.config(HUB_IP_FIXE, HUB_GATEWAY, HUB_SUBNET);
+  }
+
   Serial.println(F("\n--- [ETAPE 3] Connexion au Hub WiFi ---"));
   Serial.print(F("Connexion a \""));
   Serial.print(HUB_SSID);
@@ -235,7 +239,8 @@ bool activerModeHub() {
     Serial.println(F(" dBm"));
     Serial.println(F("LED Still Alive (D5) : clignotement LENT (2000 ms)"));
 
-    // Etape 4 : connexion immediate au broker MQTT
+    // Etape 4 : connexion immediate au broker MQTT (3 tentatives max avant bascule AP)
+    reinitialiserTentativesMqtt();
     derniereTentativeMqttMs = millis();
     connecterMqtt();
     return true;
@@ -282,9 +287,19 @@ void surveillerConnexionHub() {
       Serial.println(F("[HUB] Delai depasse -> bascule en Mode AP (Etape 2)."));
       activerModeAP();
     }
-  } else if (debutPerteHubMs != 0) {
+    return;
+  }
+
+  if (debutPerteHubMs != 0) {
     debutPerteHubMs = 0;
     Serial.print(F("[HUB] Reconnecte ! IP : "));
     Serial.println(WiFi.localIP());
+  }
+
+  if (mqttEchecMaxAtteint()) {
+    Serial.print(F("[MQTT] "));
+    Serial.print(MQTT_MAX_TENTATIVES);
+    Serial.println(F(" tentatives echouees -> bascule automatique en Mode AP (Etape 2)."));
+    activerModeAP();
   }
 }
