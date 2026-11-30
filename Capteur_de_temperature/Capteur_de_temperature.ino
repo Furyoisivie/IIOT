@@ -40,8 +40,10 @@ bool etatBoutonStable = false;     // true = appuye, false = relache
 bool derniereLectureBrute = false;
 unsigned long dernierChangementBoutonMs = 0;
 
-// Communication serie
+// Communication serie (RS232 - 115200 bauds)
+const unsigned long DELAI_FIN_TRAME_SERIE_MS = 50;
 String tamponSerie = "";
+unsigned long dernierOctetSerieMs = 0;
 
 // -----------------------------------------------------------------------------
 // Page Web embarquee (stockee en memoire Flash, sans dependance externe)
@@ -196,7 +198,7 @@ void mettreAJourBouton() {
 }
 
 // -----------------------------------------------------------------------------
-// Communication serie
+// Communication serie (RS232)
 // -----------------------------------------------------------------------------
 void afficherEtatSerie() {
   Serial.print(F("Mode: AP | SSID: "));
@@ -213,23 +215,42 @@ void afficherEtatSerie() {
   Serial.println(etatBoutonStable ? F("APPUYE") : F("RELACHE"));
 }
 
+void executerCommandeSerie() {
+  tamponSerie.trim();
+  if (tamponSerie.length() == 0) {
+    tamponSerie = "";
+    return;
+  }
+
+  String cmd = tamponSerie;
+  cmd.toUpperCase();
+
+  if (cmd == "PING") {
+    Serial.println(F("pong"));
+  } else if (cmd == "ETAT" || cmd == "STATE" || cmd == "?") {
+    afficherEtatSerie();
+  } else {
+    Serial.println(F("Commande inconnue. Commandes disponibles : ping, ETAT, ?"));
+  }
+
+  tamponSerie = "";
+}
+
 void traiterSerie() {
   while (Serial.available() > 0) {
     char c = (char)Serial.read();
+    dernierOctetSerieMs = millis();
+
     if (c == '\n' || c == '\r') {
-      tamponSerie.trim();
-      if (tamponSerie.length() > 0) {
-        tamponSerie.toUpperCase();
-        if (tamponSerie == "ETAT" || tamponSerie == "STATE" || tamponSerie == "?") {
-          afficherEtatSerie();
-        } else {
-          Serial.println(F("Commande inconnue. Commandes disponibles : ETAT, ?"));
-        }
-        tamponSerie = "";
-      }
+      executerCommandeSerie();
     } else if (tamponSerie.length() < 64) {
       tamponSerie += c;
     }
+  }
+
+  // Fallback si le moniteur serie n'envoie pas de retour a la ligne
+  if (tamponSerie.length() > 0 && (millis() - dernierOctetSerieMs) >= DELAI_FIN_TRAME_SERIE_MS) {
+    executerCommandeSerie();
   }
 }
 
@@ -313,7 +334,7 @@ void setup() {
   server.onNotFound(handleNotFound);
   server.begin();
   Serial.println(F("Serveur Web demarre sur le port 80."));
-  Serial.println(F("Tapez ETAT dans le moniteur serie pour interroger le dispositif."));
+  Serial.println(F("Commandes RS232 disponibles (115200 bauds) : ping, ETAT, ?"));
 }
 
 void loop() {
