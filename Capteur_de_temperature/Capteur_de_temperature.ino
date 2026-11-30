@@ -1,37 +1,46 @@
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
+#include "ESP-D1_GPIO.h"
 
 // -----------------------------------------------------------------------------
-// Configuration du Point d'Accès (Mode AP)
+// Configuration du Point d'Acces (Mode AP)
 // -----------------------------------------------------------------------------
 const char* AP_SSID = "IIoT_Capteur_AP";
 const char* AP_PASS = "12345678"; // Minimum 8 caracteres pour WPA2
 
 // -----------------------------------------------------------------------------
-// Configuration materielle (Wemos D1 mini - ESP8266)
+// Configuration materielle (Wemos D1 mini / ESP-D1)
 // -----------------------------------------------------------------------------
-const uint8_t PIN_BOUTON = D7;       // GPIO13 sur Wemos D1 mini
-const uint8_t PIN_LED = LED_BUILTIN; // GPIO2 (D4), active a l'etat BAS (LOW)
+const int PIN_LED_STILL_ALIVE = D5; // GPIO14 (D4 reste libre pour le capteur DHT)
+const int PIN_BOUTON = D7;          // GPIO13
 
 // true  : bouton cable entre D7 et GND (utilise la resistance INPUT_PULLUP interne)
 // false : bouton cable entre D7 et 3.3V avec resistance de pull-down externe
 const bool BOUTON_ACTIF_BAS = true;
 
 const unsigned long DELAI_ANTIREBOND_MS = 50;
-const unsigned long LED_INTERVALLE_AP_MS = 500; // Clignotement moyen (Etape 2 - AP)
+
+// Periodes de clignotement de la LED "Still Alive" (50% duty cycle -> demi-periode = periode / 2)
+const unsigned long LED_PERIODE_RAPIDE_MS = 250;  // Etape 1 : Serie
+const unsigned long LED_PERIODE_MOYEN_MS  = 1000; // Etape 2 : Point d'acces (AP)
+const unsigned long LED_PERIODE_LENT_MS   = 2000; // Etapes 3-5 : Hub WiFi / MQTT
 
 // -----------------------------------------------------------------------------
 // Variables d'etat
 // -----------------------------------------------------------------------------
 ESP8266WebServer server(80);
 
+// LED Still Alive sur D5
+int stateLedD5 = HIGH;
+unsigned long previousMillisD5 = 0;
+unsigned long intervalMillisLed = LED_PERIODE_MOYEN_MS; // Mode AP actif
+
+// Bouton sur D7
 bool etatBoutonStable = false;     // true = appuye, false = relache
 bool derniereLectureBrute = false;
 unsigned long dernierChangementBoutonMs = 0;
 
-bool etatLed = false;
-unsigned long dernierToggleLedMs = 0;
-
+// Communication serie
 String tamponSerie = "";
 
 // -----------------------------------------------------------------------------
@@ -102,11 +111,12 @@ const char PAGE_HTML[] PROGMEM = R"rawliteral(
 <body>
   <div class="card">
     <h1>IIoT Capteur (Wemos D1)</h1>
-    <p class="subtitle">Mode Point d'Acces (AP) - Lecture bouton D7</p>
+    <p class="subtitle">Mode Point d'Acces (AP) - Bouton D7 &amp; LED Still Alive D5</p>
     <div id="etat" class="status">Chargement...</div>
     <div class="info">
-      <span class="label">Broche</span><span id="pin" class="value">D7</span>
+      <span class="label">Broche bouton</span><span id="pin" class="value">D7</span>
       <span class="label">Niveau GPIO</span><span id="brut" class="value">-</span>
+      <span class="label">LED Still Alive (D5)</span><span id="led" class="value">-</span>
       <span class="label">SSID AP</span><span id="ssid" class="value">-</span>
       <span class="label">Adresse IP</span><span id="ip" class="value">-</span>
       <span class="label">Clients connectes</span><span id="clients" class="value">-</span>
@@ -123,6 +133,7 @@ const char PAGE_HTML[] PROGMEM = R"rawliteral(
         badge.className = 'status' + (data.appuye ? ' pressed' : '');
         document.getElementById('pin').textContent = data.pin;
         document.getElementById('brut').textContent = data.niveau_brut;
+        document.getElementById('led').textContent = data.led_etat + ' (' + data.led_periode_ms + ' ms)';
         document.getElementById('ssid').textContent = data.ssid;
         document.getElementById('ip').textContent = data.ip;
         document.getElementById('clients').textContent = data.clients;
@@ -139,11 +150,31 @@ const char PAGE_HTML[] PROGMEM = R"rawliteral(
 )rawliteral";
 
 // -----------------------------------------------------------------------------
-// Fonctions utilitaires
+// LED Still Alive (clignotement non bloquant, 50% duty cycle)
+// intervalMillis correspond a la demi-periode
+// -----------------------------------------------------------------------------
+void BlinkLed(int gpio, int *stateGpio, unsigned long *previousMillis, unsigned long intervalMillis) {
+  unsigned long currentMillis = millis();
+
+  if (currentMillis - *previousMillis >= intervalMillis) {
+    *previousMillis = currentMillis;
+
+    if (*stateGpio == HIGH) {
+      *stateGpio = LOW;
+    } else {
+      *stateGpio = HIGH;
+    }
+
+    digitalWrite(gpio, *stateGpio);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Lecture du bouton sur D7 avec anti-rebond non bloquant
 // -----------------------------------------------------------------------------
 bool lireBoutonBrut() {
   int niveau = digitalRead(PIN_BOUTON);
-  return BOUTON_ACTIF_BAS ? (niveau == HIGH) : (niveau == LOW);
+  return BOUTON_ACTIF_BAS ? (niveau == LOW) : (niveau == HIGH);
 }
 
 void mettreAJourBouton() {
@@ -164,15 +195,9 @@ void mettreAJourBouton() {
   }
 }
 
-void mettreAJourLedStillAlive() {
-  unsigned long maintenant = millis();
-  if (maintenant - dernierToggleLedMs >= LED_INTERVALLE_AP_MS) {
-    dernierToggleLedMs = maintenant;
-    etatLed = !etatLed;
-    digitalWrite(PIN_LED, etatLed ? LOW : HIGH);
-  }
-}
-
+// -----------------------------------------------------------------------------
+// Communication serie
+// -----------------------------------------------------------------------------
 void afficherEtatSerie() {
   Serial.print(F("Mode: AP | SSID: "));
   Serial.print(AP_SSID);
@@ -180,7 +205,11 @@ void afficherEtatSerie() {
   Serial.print(WiFi.softAPIP());
   Serial.print(F(" | Clients: "));
   Serial.print(WiFi.softAPgetStationNum());
-  Serial.print(F(" | Bouton D7: "));
+  Serial.print(F(" | LED D5: "));
+  Serial.print(stateLedD5 == HIGH ? F("HIGH") : F("LOW"));
+  Serial.print(F(" (periode "));
+  Serial.print(intervalMillisLed);
+  Serial.print(F(" ms) | Bouton D7: "));
   Serial.println(etatBoutonStable ? F("APPUYE") : F("RELACHE"));
 }
 
@@ -220,7 +249,12 @@ void handleEtatJson() {
   json += etatBoutonStable ? "APPUYE" : "RELACHE";
   json += "\",\"niveau_brut\":\"";
   json += (digitalRead(PIN_BOUTON) == HIGH) ? "HIGH" : "LOW";
-  json += "\",\"mode\":\"AP\",";
+  json += "\",\"led_pin\":\"D5\",";
+  json += "\"led_etat\":\"";
+  json += (stateLedD5 == HIGH) ? "HIGH" : "LOW";
+  json += "\",\"led_periode_ms\":";
+  json += String(intervalMillisLed);
+  json += ",\"mode\":\"AP\",";
   json += "\"ssid\":\"";
   json += AP_SSID;
   json += "\",\"ip\":\"";
@@ -242,19 +276,20 @@ void handleNotFound() {
 // Setup & Loop
 // -----------------------------------------------------------------------------
 void setup() {
-  Serial.begin(115200);
-  delay(100);
-  Serial.println();
-  Serial.println(F("=== Demarrage Wemos D1 (Mode AP + Bouton D7) ==="));
-
-  // Initialisation de la LED interne (active LOW)
-  pinMode(PIN_LED, OUTPUT);
-  digitalWrite(PIN_LED, HIGH);
+  // Initialisation de la LED Still Alive sur D5
+  pinMode(PIN_LED_STILL_ALIVE, OUTPUT);
+  digitalWrite(PIN_LED_STILL_ALIVE, stateLedD5);
 
   // Initialisation du bouton sur D7
   pinMode(PIN_BOUTON, BOUTON_ACTIF_BAS ? INPUT_PULLUP : INPUT);
   etatBoutonStable = lireBoutonBrut();
   derniereLectureBrute = etatBoutonStable;
+
+  // Liaison serie
+  Serial.begin(115200);
+  delay(100);
+  Serial.println();
+  Serial.println(F("=== Demarrage ESP-D1 (Mode AP + Bouton D7 + LED Still Alive D5) ==="));
 
   // Demarrage du Point d'Acces WiFi
   WiFi.mode(WIFI_AP);
@@ -262,11 +297,11 @@ void setup() {
 
   if (apDemarre) {
     Serial.println(F("Point d'acces WiFi demarre avec succes."));
-    Serial.print(F("SSID       : "));
+    Serial.print(F("SSID         : "));
     Serial.println(AP_SSID);
     Serial.print(F("Mot de passe : "));
     Serial.println(AP_PASS);
-    Serial.print(F("Adresse IP : "));
+    Serial.print(F("Adresse IP   : "));
     Serial.println(WiFi.softAPIP());
   } else {
     Serial.println(F("ERREUR : echec du demarrage du point d'acces WiFi."));
@@ -282,8 +317,12 @@ void setup() {
 }
 
 void loop() {
+  // Clignotement non bloquant de la LED Still Alive sur D5 (50% duty cycle)
+  BlinkLed(PIN_LED_STILL_ALIVE, &stateLedD5, &previousMillisD5, intervalMillisLed / 2);
+
   server.handleClient();
   mettreAJourBouton();
-  mettreAJourLedStillAlive();
   traiterSerie();
+  
+  //Serial.println(PIN_LED_STILL_ALIVE);
 }
