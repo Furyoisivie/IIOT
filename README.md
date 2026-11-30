@@ -21,7 +21,7 @@ Projet d'expertise IIoT (ESTIA, S9) autour d'une architecture **Usine 4.0** : de
 
 Le dispositif complet est constitué de :
 
-- un **Hub WiFi** (SSID `robotique`) représentant le réseau de l'entreprise
+- un **Hub WiFi** (SSID `IIoT_B`) représentant le réseau de l'entreprise vers le serveur MQTT (`192.168.1.21:1883`)
 - un **serveur MQTT** pour les échanges entre IIoTs
 - deux IIoTs :
   - **IIoT C** : *Sensor* (capteur)
@@ -41,7 +41,7 @@ Progression du plus simple (grade E/F) au plus complexe (grade A).
 | 1 | Mise en œuvre du capteur / actionneur + communication série avec le PC (requête des états) | Clignotement **rapide** (`250 ms`) | Implémenté |
 | 2 | Communication WiFi en **point d'accès** avec PC/téléphone + visualisation via serveur Web | Clignotement **moyen** (`1000 ms`) | Implémenté |
 | 3 | Communication WiFi en **Hub** avec PC/téléphone + visualisation via serveur Web | Clignotement **lent** (`2000 ms`) | Implémenté |
-| 4 | Communication WiFi en Hub avec le **serveur MQTT** + tests MQTT via liaison série + serveur Web | Clignotement **lent** (`2000 ms`) | À venir |
+| 4 | Communication WiFi en Hub avec le **serveur MQTT** + tests MQTT via liaison série + serveur Web | Clignotement **lent** (`2000 ms`) | Implémenté |
 | 5 | Messages MQTT sur **information capteur** + serveur Web | Clignotement **lent** (`2000 ms`) | À venir |
 | 6 | **Gestion des modes de défaillance** (voir ci-dessous) | - | Partiel (fallback Hub -> AP -> Série) |
 
@@ -68,6 +68,7 @@ IIOT/
 │   ├── LedStillAlive.h              # Clignotement non bloquant de la LED Still Alive (D5)
 │   ├── Bouton.h                     # Lecture et anti-rebond du bouton (D7)
 │   ├── CapteurDHT.h                 # Lecture température / humidité via DHT11 (D4)
+│   ├── MqttManager.h                # Client MQTT Publisher/Subscriber (PubSubClient)
 │   ├── WebPage.h                    # Page HTML/CSS/JS embarquée en Flash (PROGMEM)
 │   ├── NetworkManager.h             # Modes Série / AP / Hub (STA), fallback et serveur Web
 │   └── SerialManager.h              # Communication RS232 (115200 bauds) et commandes série
@@ -88,7 +89,9 @@ IIOT/
 ### Compilation et téléversement
 
 1. Dans l'IDE Arduino, installer le paquet de cartes **esp8266** (`ESP8266WiFi.h` et `ESP8266WebServer.h` sont inclus dedans).
-2. Dans le Gestionnaire de bibliothèques, installer **DHT sensor library** (par Adafruit) ainsi que sa dépendance **Adafruit Unified Sensor**.
+2. Dans le Gestionnaire de bibliothèques, installer :
+   - **DHT sensor library** (par Adafruit) + **Adafruit Unified Sensor**
+   - **PubSubClient** (par Nick O'Leary) pour le client MQTT
 3. Sélectionner la carte **LOLIN(WEMOS) D1 R2 & mini**.
 4. Ajuster si besoin `HUB_PASS`, `MODE_DEMARRAGE` ou `BOUTON_ACTIF_BAS` dans [Config.h](Capteur_de_temperature/Config.h).
 5. Téléverser [Capteur_de_temperature.ino](Capteur_de_temperature/Capteur_de_temperature.ino).
@@ -103,7 +106,13 @@ IIOT/
 | `BOUTON` | Affiche l'état du bouton `D7` et le niveau GPIO brut |
 | `MODE 1` ou `SERIE` | Active l'Étape 1 (mode Série, LED rapide) |
 | `MODE 2` ou `AP` | Active l'Étape 2 (mode Point d'accès `IIoT_Capteur_AP` + serveur Web, LED moyen) |
-| `MODE 3` ou `HUB` | Active l'Étape 3 (mode Hub WiFi `robotique` + serveur Web, LED lent) |
+| `MODE 3` ou `HUB` | Active l'Étape 3-4 (mode Hub WiFi `IIoT_B` + MQTT + serveur Web, LED lent) |
+| `MQTT` | Affiche l'état MQTT (broker `192.168.1.21:1883`, clientId, topic actif, dernier message) |
+| `PUB <msg>` | Publie `<msg>` sur le topic actif (`iiot/usr1/test` par défaut) |
+| `PUB <topic> \| <msg>` | Publie `<msg>` sur un topic précis |
+| `SUB <topic>` | Abonne le Subscriber à `<topic>` (affiche `[MQTT SUB]` sur la série à chaque réception) |
+| `UNSUB <topic>` | Désabonne le Subscriber de `<topic>` |
+| `TOPIC <topic>` | Change le topic actif par défaut et s'y abonne |
 | `AIDE` ou `HELP` | Affiche la liste des commandes |
 
 ### Serveur Web embarqué (Étapes 2 et 3)

@@ -4,6 +4,7 @@
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
 #include <DHT.h>
+#include <PubSubClient.h>
 #include "ESP-D1_GPIO.h"
 
 // -----------------------------------------------------------------------------
@@ -25,15 +26,26 @@ const bool FALLBACK_AUTO = true;
 // -----------------------------------------------------------------------------
 // Configuration reseau
 // -----------------------------------------------------------------------------
-// Etape 3 : Hub WiFi de l'entreprise
-const char* HUB_SSID = "robotique";
-const char* HUB_PASS = ""; // Renseigner le mot de passe du Hub si necessaire (vide = reseau ouvert)
+// Etape 3-4 : Hub WiFi vers le serveur MQTT
+const char* HUB_SSID = "IIoT_B";
+const char* HUB_PASS = ""; // Renseigner ici le mot de passe du WiFi IIoT_B
 const unsigned long TIMEOUT_CONNEXION_HUB_MS = 10000;
 const unsigned long DELAI_PERTE_HUB_MS       = 10000;
 
 // Etape 2 : Point d'Acces (Mode AP)
 const char* AP_SSID = "IIoT_Capteur_AP";
 const char* AP_PASS = "12345678"; // Minimum 8 caracteres pour WPA2
+
+// -----------------------------------------------------------------------------
+// Configuration MQTT (Etape 4)
+// -----------------------------------------------------------------------------
+const char* MQTT_BROKER_IP        = "192.168.1.21";
+const uint16_t MQTT_PORT          = 1883;
+const char* MQTT_USER             = "usr1";
+const char* MQTT_PASS             = "usr1";
+const char* MQTT_CLIENT_PREFIX    = "Wemos_IIoT_";
+const char* MQTT_TOPIC_DEFAUT     = "iiot/usr1/test";
+const unsigned long INTERVALLE_RECONNEXION_MQTT_MS = 5000;
 
 // -----------------------------------------------------------------------------
 // Configuration materielle (Wemos D1 mini / ESP-D1)

@@ -117,6 +117,9 @@ const char PAGE_HTML[] PROGMEM = R"rawliteral(
       <span class="label">Reseau WiFi (SSID)</span><span id="ssid" class="value">-</span>
       <span class="label">Adresse IP</span><span id="ip" class="value">-</span>
       <span id="detailLabel" class="label">Reseau</span><span id="detailVal" class="value">-</span>
+      <span class="label">MQTT (192.168.1.21)</span><span id="mqtt" class="value">-</span>
+      <span class="label">Topic MQTT</span><span id="mqttTopic" class="value">-</span>
+      <span class="label">Dernier msg MQTT</span><span id="mqttMsg" class="value">-</span>
       <span class="label">Uptime</span><span id="uptime" class="value">-</span>
     </div>
   </div>
@@ -149,6 +152,9 @@ const char PAGE_HTML[] PROGMEM = R"rawliteral(
         document.getElementById('ip').textContent = data.ip;
         document.getElementById('detailLabel').textContent = data.detail_reseau_label;
         document.getElementById('detailVal').textContent = data.detail_reseau_valeur;
+        document.getElementById('mqtt').textContent = data.mqtt_connecte ? 'Connecte' : 'Deconnecte';
+        document.getElementById('mqttTopic').textContent = data.mqtt_topic || '-';
+        document.getElementById('mqttMsg').textContent = data.mqtt_dernier_msg || '-';
         document.getElementById('uptime').textContent = Math.floor(data.uptime_ms / 1000) + ' s';
       } catch (e) {
         document.getElementById('etat').textContent = 'Hors ligne';

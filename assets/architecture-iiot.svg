@@ -226,7 +226,7 @@
   <rect x="378" y="114" width="204" height="3" rx="1.5" fill="#34d399"/>
   <text x="392" y="136" class="mono node-head-green">HUB.WIFI</text>
   <line x1="392" y1="143" x2="568" y2="143" stroke="#1e293b" stroke-width="1"/>
-  <text x="392" y="161" class="mono kv-key">. SSID<tspan class="kv-dots"> ..... </tspan><tspan class="kv-val">robotique</tspan></text>
+  <text x="392" y="161" class="mono kv-key">. SSID<tspan class="kv-dots"> ........ </tspan><tspan class="kv-val">IIoT_B</tspan></text>
   <text x="392" y="179" class="mono kv-key">. Mode<tspan class="kv-dots"> ..... </tspan><tspan class="kv-val">STA (Usine)</tspan></text>
   <!-- Ondes WiFi -->
   <circle cx="480" cy="100" r="2.6" fill="#34d399"/>
@@ -278,7 +278,7 @@
   <rect x="34" y="440" width="272" height="128" rx="9" fill="#0a1224" stroke="#1e3a5f" stroke-width="1.3"/>
   <rect x="34" y="440" width="272" height="3" rx="1.5" fill="#34d399"/>
   <text x="50" y="462" class="mono card-kicker" fill="#34d399">MODE A // ETAPES 3 A 5</text>
-  <text x="50" y="486" class="sans card-title">Hub WiFi (robotique)</text>
+  <text x="50" y="486" class="sans card-title">Hub WiFi (IIoT_B)</text>
   <text x="50" y="506" class="mono card-spec">A-1 MQTT  ·  A-2 Serveur Web</text>
   <text x="50" y="523" class="mono card-sub">Mode nominal reseau STA</text>
   <line x1="50" y1="534" x2="290" y2="534" stroke="#172544" stroke-width="1"/>

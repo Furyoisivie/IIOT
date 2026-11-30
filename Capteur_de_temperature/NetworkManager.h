@@ -4,6 +4,7 @@
 #include "LedStillAlive.h"
 #include "Bouton.h"
 #include "CapteurDHT.h"
+#include "MqttManager.h"
 #include "WebPage.h"
 
 // -----------------------------------------------------------------------------
@@ -35,6 +36,24 @@ String ipActive() {
   if (modeActuel == MODE_AP)  return WiFi.softAPIP().toString();
   if (modeActuel == MODE_HUB) return WiFi.localIP().toString();
   return String("-");
+}
+
+bool modeEstHubConnecte() {
+  return (modeActuel == MODE_HUB && WiFi.status() == WL_CONNECTED);
+}
+
+String echapperJson(const String& texte) {
+  String out;
+  out.reserve(texte.length() + 8);
+  for (unsigned int i = 0; i < texte.length(); i++) {
+    char c = texte[i];
+    if (c == '"')       out += "\\\"";
+    else if (c == '\\') out += "\\\\";
+    else if (c == '\n') out += "\\n";
+    else if (c == '\r') out += "\\r";
+    else                out += c;
+  }
+  return out;
 }
 
 // -----------------------------------------------------------------------------
@@ -82,6 +101,10 @@ void handleEtatJson() {
   json += "\"ip\":\"" + ipActive() + "\",";
   json += "\"detail_reseau_label\":\"" + detailLabel + "\",";
   json += "\"detail_reseau_valeur\":\"" + detailValeur + "\",";
+  json += "\"mqtt_connecte\":" + String(mqttEstConnecte() ? "true" : "false") + ",";
+  json += "\"mqtt_broker\":\"" + String(MQTT_BROKER_IP) + ":" + String(MQTT_PORT) + "\",";
+  json += "\"mqtt_topic\":\"" + echapperJson(mqttTopicActuel()) + "\",";
+  json += "\"mqtt_dernier_msg\":\"" + echapperJson(mqttDernierMessage()) + "\",";
   json += "\"uptime_ms\":" + String(millis());
   json += "}";
 
@@ -122,6 +145,7 @@ void traiterServeurWeb() {
 // Activation des modes (Etapes 1, 2 et 3)
 // -----------------------------------------------------------------------------
 void activerModeSerie() {
+  arreterMqtt();
   arreterServeurWeb();
   WiFi.softAPdisconnect(true);
   WiFi.disconnect(true);
@@ -136,6 +160,7 @@ void activerModeSerie() {
 }
 
 bool activerModeAP() {
+  arreterMqtt();
   arreterServeurWeb();
   WiFi.disconnect(true);
   WiFi.mode(WIFI_AP);
@@ -209,6 +234,10 @@ bool activerModeHub() {
     Serial.print(WiFi.RSSI());
     Serial.println(F(" dBm"));
     Serial.println(F("LED Still Alive (D5) : clignotement LENT (2000 ms)"));
+
+    // Etape 4 : connexion immediate au broker MQTT
+    derniereTentativeMqttMs = millis();
+    connecterMqtt();
     return true;
   }
 

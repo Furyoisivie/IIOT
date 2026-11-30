@@ -2,6 +2,7 @@
 #include "LedStillAlive.h"
 #include "Bouton.h"
 #include "CapteurDHT.h"
+#include "MqttManager.h"
 #include "NetworkManager.h"
 #include "SerialManager.h"
 
@@ -10,6 +11,7 @@ void setup() {
   initBouton();
   initDHT();
   initSerie();
+  initMqtt();
   initServeurWeb();
 
   demarrerModeInitial();
@@ -25,4 +27,5 @@ void loop() {
   mettreAJourDHT();
   traiterSerie();
   surveillerConnexionHub();
+  mettreAJourMqtt(modeEstHubConnecte());
 }
